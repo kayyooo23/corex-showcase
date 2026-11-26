@@ -1,28 +1,33 @@
 # ClubOS (COREX)
 
-ClubOS (COREX) — мой проект для управления компьютерными клубами. Он объединяет веб-панель администратора и гостевой интерфейс на клубных ПК. Администратор может работать с картой зала, игровыми сессиями и бронированиями из одной панели.
+ClubOS (COREX) is a management system for PC gaming clubs. It brings the floor map, bookings, and gaming sessions into a browser-based dashboard for club staff. A Windows client provides the guest interface on each gaming PC, and the application server maintains the club's operational state.
 
-## Как это работает
+## How a gaming session works
 
-Целевой сценарий для компьютерного клуба:
+This is the intended workflow for a guest arriving at the club.
 
-1. Администратор открывает карту зала и выбирает свободный ПК для гостя.
-2. Администратор управляет игровой сессией из веб-панели. Сервер хранит её состояние и передаёт его панели и клиенту клубного ПК.
-3. Гость видит состояние своей сессии в интерфейсе на клубном ПК. Администратор следит за занятостью места на карте зала.
+1. **Find a workstation.** The administrator opens the floor map to see which PCs are available or occupied. The dashboard also provides access to bookings so staff can account for reservations when choosing a seat.
+2. **Manage the session.** The administrator selects a workstation and manages its gaming session through the dashboard. The server records the session and its association with the workstation, giving the dashboard and guest client a shared source for session state.
+3. **Show the guest's session.** The Windows client displays the session state on the selected PC. Staff can follow the same session from the dashboard while the guest uses the workstation.
+4. **Free the workstation.** When staff end the session, the server updates its state so the dashboard can reflect that the workstation is available again.
 
-## Архитектура
+## Architecture
 
 ```mermaid
 flowchart LR
-    Admin["Веб-панель администратора"] --- Server["Сервер приложения"]
-    Client["Windows-клиент клубного ПК"] --- Server
-    Server --- Storage["Хранилище данных"]
+    Admin["Web dashboard"] --- API["Application server"]
+    Guest["Windows guest client"] --- API
+    API --- DB["Data storage"]
 ```
 
-- **Веб-панель** — карта зала, игровые сессии и бронирования. HTML, CSS и JavaScript.
-- **Сервер** — состояние клуба и обмен данными между панелью и клиентами. Python, FastAPI, SQLAlchemy и PostgreSQL.
-- **Windows-клиент** — гостевой интерфейс на клубном ПК. C#/.NET, WPF и C++.
+| Component | Responsibility | Technologies |
+| --- | --- | --- |
+| Web dashboard | Gives staff a single view of the floor map, bookings, and gaming sessions. | HTML, CSS, JavaScript |
+| Application server | Stores club and session state and exposes it to the dashboard and workstation client through the application API. | Python, FastAPI, SQLAlchemy, PostgreSQL |
+| Windows client | Provides the guest-facing interface on a club workstation and displays information for that PC. | C#/.NET, WPF, C++ |
 
-## Статус проекта
+The server owns the session state. The dashboard uses that state to show what is happening across the club, while the Windows client uses it to give the guest a view of their workstation. This keeps the two interfaces focused on different tasks while referring to the same session.
 
-Проект в разработке. Сценарий выше описывает, как должна работать система целиком. Интеграция Windows-клиента и сценарии с оплатой ещё в разработке.
+## Development status
+
+The project is in active development. The workflow above describes the intended end-to-end behavior. Windows integration and payment flows are still in development. This repository is the public project overview.
