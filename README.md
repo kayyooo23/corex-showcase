@@ -13,20 +13,53 @@ This is the intended workflow for a guest arriving at the club.
 
 ## Architecture
 
+The dashboard and the Windows guest client serve two different views of the club. Staff manage the floor from a browser, while the guest client displays the state of a single workstation. Both use the application server for session data.
+
 ```mermaid
 flowchart LR
-    Admin["Web dashboard"] --- API["Application server"]
-    Guest["Windows guest client"] --- API
-    API --- DB["Data storage"]
+    Staff["Club staff"] --> Dashboard["Web dashboard"]
+    Guest["Guest"] --> Windows["Windows guest interface"]
+    Dashboard -->|"Read floor and booking state; manage sessions"| API["FastAPI application server"]
+    Windows -->|"Read workstation session state"| API
+    API <-->|"Read and persist club data"| DB[("PostgreSQL")]
 ```
 
-| Component | Responsibility | Technologies |
-| --- | --- | --- |
-| Web dashboard | Gives staff a single view of the floor map, bookings, and gaming sessions. | HTML, CSS, JavaScript |
-| Application server | Stores club and session state and exposes it to the dashboard and workstation client through the application API. | Python, FastAPI, SQLAlchemy, PostgreSQL |
-| Windows client | Provides the guest-facing interface on a club workstation and displays information for that PC. | C#/.NET, WPF, C++ |
+### Component responsibilities
 
-The server owns the session state. The dashboard uses that state to show what is happening across the club, while the Windows client uses it to give the guest a view of their workstation. This keeps the two interfaces focused on different tasks while referring to the same session.
+- **Web dashboard.** Gives staff a club-wide view of the floor map, workstation availability, and bookings. Staff select a workstation and use the dashboard to manage its gaming session. Built with HTML, CSS, and JavaScript.
+- **Application server.** Exposes club and session data through the application API and handles session updates from the dashboard. It keeps the association between a session and its workstation so each interface can show the state relevant to it. Built with Python and FastAPI.
+- **Persistence.** The application server uses SQLAlchemy and PostgreSQL to store club data, including workstations, bookings, and session state.
+- **Windows guest client.** Shows the guest what is happening on their workstation. Its view is scoped to the PC in use, while the dashboard shows the broader club. The Windows stack includes C#/.NET, WPF, and C++.
+
+### Session state across the interfaces
+
+The sequence below illustrates the intended session flow. It shows the logical reads and updates between components.
+
+```mermaid
+sequenceDiagram
+    participant D as Web dashboard
+    participant A as Application server
+    participant P as PostgreSQL
+    participant W as Windows guest client
+
+    D->>A: Load the floor view
+    A->>P: Read workstations and session state
+    P-->>A: Floor data
+    A-->>D: Workstation availability
+
+    D->>A: Start a session for the selected PC
+    A->>P: Store the active session
+    A-->>D: Updated session state
+
+    W->>A: Read session state for this PC
+    A-->>W: Active session
+
+    D->>A: End the session
+    A->>P: Store the completed session
+    A-->>D: Updated workstation availability
+    W->>A: Read updated session state
+    A-->>W: Session ended
+```
 
 ## Development status
 
